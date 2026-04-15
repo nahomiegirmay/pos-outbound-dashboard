@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Outbound Power Dialer — 2026-04-14</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-dim: #8b949e;
+  --accent: #58a6ff;
+  --green: #3fb950;
+  --yellow: #d29922;
+  --red: #f85149;
+  --orange: #db6d28;
+  --purple: #bc8cff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+
+/* Top bar */
+.topbar { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; }
+.topbar h1 { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+.topbar h1 span { color: var(--accent); }
+
+/* Stats bar */
+.stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; min-width: 100px; text-align: center; }
+.stat .num { font-size: 22px; font-weight: 700; }
+.stat .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat.total .num { color: var(--accent); }
+.stat.contacted .num { color: var(--green); }
+.stat.remaining .num { color: var(--yellow); }
+.stat.callback .num { color: var(--orange); }
+
+/* Controls */
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.search-box { flex: 1; min-width: 200px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; outline: none; }
+.search-box:focus { border-color: var(--accent); }
+.search-box::placeholder { color: var(--text-dim); }
+
+.tier-filters { display: flex; gap: 4px; }
+.tier-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-dim); cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.15s; }
+.tier-btn:hover { border-color: var(--accent); color: var(--text); }
+.tier-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+.status-filter { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 12px; cursor: pointer; }
+
+.reset-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--red); cursor: pointer; font-size: 12px; }
+.reset-btn:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* Table */
+.table-wrap { overflow-x: auto; padding: 0 20px 20px; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+thead { position: sticky; top: 120px; z-index: 50; }
+th { background: var(--surface); padding: 10px 8px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); border-bottom: 2px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+th:hover { color: var(--accent); }
+th .sort-arrow { margin-left: 4px; font-size: 10px; }
+td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:hover td { background: rgba(88,166,255,0.04); }
+tr.status-done td { opacity: 0.45; }
+
+/* Tier badges */
+.tier { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.tier-1 { background: rgba(63,185,80,0.15); color: var(--green); }
+.tier-2 { background: rgba(88,166,255,0.15); color: var(--accent); }
+.tier-3 { background: rgba(210,153,34,0.15); color: var(--yellow); }
+.tier-4 { background: rgba(188,140,255,0.15); color: var(--purple); }
+.tier-5 { background: rgba(139,148,158,0.15); color: var(--text-dim); }
+
+/* Priority badges */
+.priority { font-size: 11px; font-weight: 500; }
+.priority-high { color: var(--green); }
+.priority-medium { color: var(--yellow); }
+.priority-low { color: var(--text-dim); }
+
+/* Links */
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.action-links { display: flex; gap: 6px; flex-wrap: nowrap; }
+.action-btn { display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; border: 1px solid var(--border); transition: all 0.15s; }
+.action-btn:hover { text-decoration: none; }
+.btn-call { color: var(--green); }
+.btn-call:hover { background: rgba(63,185,80,0.15); border-color: var(--green); }
+.btn-email { color: var(--accent); }
+.btn-email:hover { background: rgba(88,166,255,0.15); border-color: var(--accent); }
+.btn-sf { color: var(--orange); }
+.btn-sf:hover { background: rgba(219,109,40,0.15); border-color: var(--orange); }
+.btn-web { color: var(--purple); }
+.btn-web:hover { background: rgba(188,140,255,0.15); border-color: var(--purple); }
+
+/* Status select */
+.status-select { padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 11px; cursor: pointer; }
+.status-select option { background: var(--surface); }
+
+/* Phone & email display */
+.phone-num { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--green); font-weight: 500; cursor: text; user-select: all; }
+.email-addr { font-size: 12px; color: var(--accent); cursor: text; user-select: all; word-break: break-all; }
+
+/* Outbound angle */
+.angle { max-width: 260px; font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+
+/* Fit scores */
+.fit { white-space: nowrap; }
+.fit-4 { color: var(--green); font-weight: 600; }
+.fit-3 { color: var(--yellow); }
+
+/* Revenue */
+.revenue { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Current POS highlight */
+.current-pos { font-weight: 600; color: var(--red); }
+
+/* No results */
+.no-results { text-align: center; padding: 40px; color: var(--text-dim); font-size: 15px; }
+
+/* Keyboard hint */
+.kbd-hint { font-size: 11px; color: var(--text-dim); margin-left: auto; white-space: nowrap; }
+kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; font-family: inherit; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>POS Outbound <span>Power Dialer</span> — April 14, 2026</h1>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input type="text" class="search-box" id="search" placeholder="Search accounts, contacts, cities, industries..." autofocus>
+    <div class="tier-filters">
+      <button class="tier-btn active" data-tier="all">All</button>
+      <button class="tier-btn" data-tier="1">Tier 1</button>
+      <button class="tier-btn" data-tier="2">Tier 2</button>
+      <button class="tier-btn" data-tier="3">Tier 3</button>
+      <button class="tier-btn" data-tier="4">Tier 4</button>
+      <button class="tier-btn" data-tier="5">Tier 5</button>
+    </div>
+    <select class="status-filter" id="statusFilter">
+      <option value="all">All Statuses</option>
+      <option value="not_started">Not Started</option>
+      <option value="called">Called</option>
+      <option value="emailed">Emailed</option>
+      <option value="callback">Callback</option>
+      <option value="done">Done</option>
+    </select>
+    <button class="reset-btn" id="resetAll" title="Reset all statuses">Reset All</button>
+    <span class="kbd-hint"><kbd>/</kbd> to search</span>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th data-sort="rank"># <span class="sort-arrow">▲</span></th>
+        <th data-sort="tier">Tier</th>
+        <th data-sort="status">Status</th>
+        <th data-sort="name">Account</th>
+        <th>Contact</th>
+        <th>Phone</th>
+        <th>Email</th>
+        <th>Links</th>
+        <th data-sort="locations">Locs</th>
+        <th data-sort="revenue">Revenue</th>
+        <th>D2C</th>
+        <th>Retail</th>
+        <th data-sort="priority">Priority</th>
+        <th>POS</th>
+        <th data-sort="industry">Industry</th>
+        <th data-sort="city">City</th>
+        <th>Outbound Angle</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="no-results" id="noResults" style="display:none;">No accounts match your filters.</div>
+</div>
+
+<script>
+const ACCOUNTS = [
+  {rank:1,tier:1,name:"Oro Gold Cosmetics",domain:"orogoldstores.com",contact:"",title:"",email:"",phone:"",d2c:"4/4",retail:"4/4",priority:"High",locations:20,revenue:2957000,pos:"",industry:"Apparel & Accessories",city:"New York City",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002sP9lUQAS/view",angle:"20 locations with no unified POS — massive omnichannel gap for cosmetics retail"},
+  {rank:2,tier:1,name:"Rapsodia",domain:"rapsodia.com.ar",contact:"Josefina Helguera",title:"Co-Founder",email:"josefina.helguera@rapsodia.com.ar",phone:"+54 11 4714-9300",d2c:"4/4",retail:"4/4",priority:"High",locations:20,revenue:2638483,pos:"",industry:"Apparel & Accessories",city:"",country:"Argentina",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002melxXQAQ/view",angle:"20 fashion retail locations — major omnichannel opportunity (LATAM)"},
+  {rank:3,tier:1,name:"William Alsborg (Sports Treasures)",domain:"sports-treasures.com",contact:"Chien Lin-Shurmatz",title:"Vice President",email:"chien@sports-treasures.com",phone:"+1 714-809-4469",d2c:"4/4",retail:"4/4",priority:"High",locations:15,revenue:2156000,pos:"",industry:"Other",city:"Orange",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002sPKKmQAO/view",angle:"15 locations with sports memorabilia — high-value items need in-store experience"},
+  {rank:4,tier:1,name:"Campus Customs",domain:"campuscustoms.com",contact:"Joel Cobden",title:"President",email:"joel@campuscustoms.com",phone:"(203) 287-2891",d2c:"4/4",retail:"4/4",priority:"High",locations:8,revenue:3622000,pos:"",industry:"Apparel & Accessories",city:"New Haven",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002iSuBwQAK/view",angle:"8 campus retail locations — seasonal surges need unified inventory"},
+  {rank:5,tier:1,name:"Art Connection USA",domain:"artconnectionusa.com",contact:"Ofer Sadik",title:"Owner",email:"ofer@artconnectionusa.com",phone:"(954) 977-8177",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:4796000,pos:"",industry:"Gifts & Collectibles",city:"Pompano Beach",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002fgkoLQAQ/view",angle:"Highest revenue in tier — art gallery retail + online needs unified catalog"},
+  {rank:6,tier:1,name:"The Custom Saber Shop",domain:"thecustomsabershop.com",contact:"Tim Yaskus",title:"Founder",email:"shipping@thecustomsabershop.com",phone:"(360) 539-8322",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3951000,pos:"",industry:"Construction & Industrial",city:"Idaho Falls",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002dH2BVQA0/view",angle:"Custom products + retail locations — POS for in-store customization workflows"},
+  {rank:7,tier:1,name:"TA Motorsports",domain:"tamotorsports.com",contact:"Richard Rothmund",title:"President",email:"rich@tamotorsports.com",phone:"(920) 682-1284",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3851000,pos:"",industry:"Services",city:"Francis Creek",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002ebq7LQAQ/view",angle:"Motorsports parts — high-value catalog needs unified online + in-store"},
+  {rank:8,tier:1,name:"Kevin O'Brien Studio",domain:"kevinobrienstudio.com",contact:"Angela Vosburgh",title:"COO & Creative Director",email:"angela@kevinobrienstudio.com",phone:"(215) 923-6378",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3478000,pos:"",industry:"Home Decor",city:"Philadelphia",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kY7IpQAK/view",angle:"Design studio with retail — showroom + online needs unified experience"},
+  {rank:9,tier:1,name:"Boardgames.ca",domain:"boardgames.ca",contact:"John Engel",title:"Store Owner",email:"john@boardgames.ca",phone:"(780) 459-1055",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3369000,pos:"",industry:"Construction & Industrial",city:"St Albert",country:"Canada",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002dGt4rQAC/view",angle:"Board game retail — community events + in-store + online catalog"},
+  {rank:10,tier:1,name:"Hashems Nuts & Coffee Gallery",domain:"hashems.com",contact:"Jamal Hashem",title:"Managing Owner",email:"jamal@hashems.com",phone:"(313) 581-3212",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3148509,pos:"",industry:"Food & Beverage",city:"Dearborn",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002pJvolQAC/view",angle:"Specialty food retail — perishable inventory needs real-time sync"},
+  {rank:11,tier:1,name:"Oak Farm Vineyards",domain:"oakfarmvineyards.com",contact:"Heather Panella",title:"Co Owner & General Manager",email:"heather@oakfarmvineyards.com",phone:"(209) 365-6565",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:3065000,pos:"",industry:"Food & Beverage",city:"Lodi",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kY9CfQAK/view",angle:"Winery tasting room + online — POS for wine club + retail"},
+  {rank:12,tier:1,name:"PensGear.com",domain:"pensgear.com",contact:"Alfred Smith",title:"SVP of Technology",email:"asmith@nhl.com",phone:"+1-412-642-2060",d2c:"4/4",retail:"4/4",priority:"High",locations:3,revenue:2717056,pos:"",industry:"Apparel & Accessories",city:"Pittsburgh",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00000xOlS3YAK/view",angle:"Sports fan gear — game-day retail + online needs unified stock"},
+  {rank:13,tier:2,name:"FamilyShop",domain:"familyshop.cl",contact:"",title:"",email:"",phone:"",d2c:"4/4",retail:"4/4",priority:"",locations:20,revenue:2074750,pos:"",industry:"Other",city:"Santiago",country:"Chile",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00000y96gzYAA/view",angle:"20 locations in Chile — large retail footprint with no POS (LATAM)"},
+  {rank:14,tier:2,name:"Ernie Williamson Music",domain:"erniewilliamson.com",contact:"Shane Ferguson",title:"Director of Operations",email:"shane@erniewilliamson.com",phone:"(573) 431-2699",d2c:"4/4",retail:"4/4",priority:"Medium",locations:8,revenue:1233000,pos:"",industry:"Gifts & Collectibles",city:"",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHWepQAG/view",angle:"Music store with 8 locations — instruments + accessories need unified inventory"},
+  {rank:15,tier:2,name:"RichTex Fabrics & Furnishings",domain:"richtexfabrics.com",contact:"Don Richey",title:"Owner",email:"don@richtexfabrics.com",phone:"(251) 625-2889",d2c:"4/4",retail:"4/4",priority:"Medium",locations:3,revenue:3413929,pos:"",industry:"Home Decor",city:"Daphne",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002mhiSsQAI/view",angle:"Fabric retail — large SKU count needs strong catalog + POS"},
+  {rank:16,tier:2,name:"Little Colorado",domain:"littlecolorado.com",contact:"",title:"",email:"",phone:"",d2c:"4/4",retail:"4/4",priority:"",locations:3,revenue:1743000,pos:"",industry:"Construction & Industrial",city:"Denver",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002cz4miQAA/view",angle:"Children's furniture — showroom + online needs unified experience"},
+  {rank:17,tier:2,name:"bbheperfumeshouston.com",domain:"bbheperfumeshouston.com",contact:"",title:"",email:"",phone:"7139527478",d2c:"4/4",retail:"4/4",priority:"Medium",locations:1,revenue:1500103,pos:"",industry:"Health & Beauty",city:"Houston",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00001DSgfqYAD/view",angle:"Perfume boutique — high-AOV products benefit from in-store + online"},
+  {rank:18,tier:3,name:"Stump",domain:"stumpplants.com",contact:"Brian Kellett",title:"Co-Founder",email:"brian@stumpplants.com",phone:"(614) 965-4627",d2c:"3/4",retail:"4/4",priority:"High",locations:3,revenue:5711000,pos:"Square",industry:"Home Decor",city:"Columbus",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHXSDQA4/view",angle:"ON SQUARE POS — $5.7M rev plant shop ripe for displacement"},
+  {rank:19,tier:3,name:"Landmark Vineyards",domain:"landmarkwine.com",contact:"Mary Colhoun",title:"Owner",email:"mary.colhoun@landmarkwine.com",phone:"(707) 833-0053",d2c:"3/4",retail:"4/4",priority:"High",locations:3,revenue:4993000,pos:"",industry:"Food & Beverage",city:"Kenwood",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002iSwQ6QAK/view",angle:"Winery with tasting room — $5M rev with no POS"},
+  {rank:20,tier:3,name:"Savvy Chic Boutique",domain:"savvychicgp.com",contact:"Lanna Young",title:"Owner",email:"lanna@savvychicgp.com",phone:"",d2c:"3/4",retail:"4/4",priority:"High",locations:3,revenue:4872000,pos:"",industry:"Apparel & Accessories",city:"Grosse Pointe",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kY5FkQAK/view",angle:"Fashion boutique — 3 locations with nearly $5M rev"},
+  {rank:21,tier:3,name:"Global Bikes",domain:"globalbikes.info",contact:"Alan Lepak",title:"Founder/CEO",email:"a.lepak@globalbikes.info",phone:"(480) 892-1315",d2c:"3/4",retail:"4/4",priority:"High",locations:8,revenue:4551000,pos:"",industry:"Other",city:"Gilbert",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002dGsVEQA0/view",angle:"Bike shop with 8 locations — high-value items + service appointments"},
+  {rank:22,tier:3,name:"Rumford Pet Center",domain:"rumfordpet.com",contact:"Lori Crepeau",title:"Director of Operations",email:"lori.crepeau@rumfordpetcenter.com",phone:"(401) 434-8545",d2c:"3/4",retail:"4/4",priority:"High",locations:8,revenue:3470000,pos:"",industry:"Animals & Pet Supplies",city:"East Providence",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kYIFGQA4/view",angle:"Pet retail — 8 locations with high repeat purchase frequency"},
+  {rank:23,tier:3,name:"Long Dog Fat Cat",domain:"longdogfatcat.com",contact:"Kazu Gotoh",title:"Owner",email:"kazu.gotoh@longdogfatcat.com",phone:"(402) 933-1123",d2c:"3/4",retail:"4/4",priority:"High",locations:8,revenue:3348000,pos:"Lightspeed",industry:"Other",city:"",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHWpzQAG/view",angle:"ON LIGHTSPEED POS — 8 locations ready for POS displacement"},
+  {rank:24,tier:3,name:"Winfrey's Olde English Fudge",domain:"winfreys.com",contact:"Chris Winfrey",title:"CEO",email:"mrswinfrey@winfreys.com",phone:"(978) 948-7448",d2c:"3/4",retail:"4/4",priority:"High",locations:8,revenue:3290000,pos:"",industry:"Food & Beverage",city:"Rowley",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002jXtiKQAS/view",angle:"Specialty candy/fudge — 8 locations with seasonal retail surges"},
+  {rank:25,tier:3,name:"Birkenstock of San Diego Stores",domain:"birkenstocksd.com",contact:"Matt Palkovic",title:"General Manager",email:"matt@birkenstocksd.com",phone:"(800) 991-3720",d2c:"3/4",retail:"4/4",priority:"High",locations:8,revenue:3209000,pos:"",industry:"Other",city:"Cleveland",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002dH43dQAC/view",angle:"Footwear retail — 8 locations with strong brand recognition"},
+  {rank:26,tier:3,name:"Vivekflowers",domain:"vivekflowers.com",contact:"Vivek Nath",title:"Owner",email:"vivek@vivekflowers.com",phone:"(404) 844-8337",d2c:"3/4",retail:"4/4",priority:"High",locations:20,revenue:3157000,pos:"",industry:"Services",city:"Alpharetta",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kY2OqQAK/view",angle:"Flower shop — 20 locations with perishable inventory needs real-time sync"},
+  {rank:27,tier:4,name:"Kossar's",domain:"kossars.com",contact:"Gloria Scheinin",title:"Owner",email:"",phone:"(212) 473-4810",d2c:"3/4",retail:"4/4",priority:"Medium",locations:8,revenue:4353000,pos:"",industry:"Food & Beverage",city:"New York City",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kYFdKQAW/view",angle:"Iconic NYC bakery — 8 locations with $4.3M rev"},
+  {rank:28,tier:4,name:"Millers Furniture",domain:"millersfurniture.com",contact:"Cheryl Miller Peterson",title:"Owner",email:"cheryl.miller@millersfurniture.com",phone:"(614) 873-1932",d2c:"3/4",retail:"4/4",priority:"Medium",locations:20,revenue:3592000,pos:"",industry:"Furniture",city:"Plain City",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kYIPlQAO/view",angle:"Furniture showroom — 20 locations need unified catalog + POS"},
+  {rank:29,tier:4,name:"Mason Music",domain:"masonmusic.com",contact:"Drew Swindle",title:"Manager of Operations",email:"drew@masonmusic.com",phone:"(205) 582-2238",d2c:"3/4",retail:"4/4",priority:"Medium",locations:8,revenue:3443000,pos:"",industry:"Services",city:"",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHTjjQAG/view",angle:"Music lessons + retail — 8 locations combining services + product sales"},
+  {rank:30,tier:4,name:"Fully Promoted Kelowna",domain:"fullypromoted.ca",contact:"Glen Moffatt",title:"Owner and Operator",email:"gmoffatt@fullypromoted.ca",phone:"(778) 484-1717",d2c:"4/4",retail:"3/4",priority:"Medium",locations:20,revenue:2873012,pos:"",industry:"Media & Communication",city:"Kelowna",country:"Canada",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00000kHiypYAC/view",angle:"Custom promo products — 20 locations in Canada"},
+  {rank:31,tier:4,name:"Apna Bazaar Cash Carry",domain:"apnabazarmarket.com",contact:"",title:"",email:"",phone:"",d2c:"3/4",retail:"4/4",priority:"Medium",locations:20,revenue:1738000,pos:"",industry:"Services",city:"",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHU8LQAW/view",angle:"Grocery/market — 20 locations with high transaction volume"},
+  {rank:32,tier:4,name:"Bubbles Tea & Juice",domain:"bubblesteacompany.com",contact:"Chad Warner",title:"Chief Development Officer",email:"chad@bubblesteacompany.com",phone:"",d2c:"3/4",retail:"4/4",priority:"Medium",locations:15,revenue:1380000,pos:"",industry:"Food & Beverage",city:"",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002lHXWLQA4/view",angle:"QSR tea chain — 15 locations with high-frequency transactions"},
+  {rank:33,tier:4,name:"Milk & Cookies",domain:"cookiebox.com",contact:"",title:"",email:"accounting@cookiebox.com",phone:"(949) 364-2672",d2c:"3/4",retail:"4/4",priority:"Medium",locations:8,revenue:1399922,pos:"",industry:"Food & Beverage",city:"Mission Viejo",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002mhikoQAA/view",angle:"Already on Shop Pay — natural POS upsell to existing Shopify merchant"},
+  {rank:34,tier:4,name:"Timber Valley Rustic Furniture",domain:"timbervalleyrustics.com",contact:"",title:"",email:"",phone:"",d2c:"3/4",retail:"4/4",priority:"Medium",locations:4,revenue:1965732,pos:"",industry:"Furniture",city:"New York City",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG000017Y9RNYA0/view",angle:"Furniture showroom — 4 locations in NYC area"},
+  {rank:35,tier:4,name:"Texas Pepper Jelly",domain:"texaspepperjelly.com",contact:"Craig Sharry",title:"Owner",email:"craig.sharry@texaspepperjelly.com",phone:"",d2c:"3/4",retail:"4/4",priority:"Low",locations:20,revenue:3561000,pos:"",industry:"Food & Beverage",city:"Houston",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kYIjHQAW/view",angle:"Specialty food — 20 locations with $3.5M rev"},
+  {rank:36,tier:5,name:"The Old Country Market",domain:"oldcountrymarket.com",contact:"Arthur Urie",title:"General Manager",email:"arthur@oldcountrymarket.com",phone:"(250) 248-6272",d2c:"3/4",retail:"4/4",priority:"",locations:8,revenue:2171000,pos:"",industry:"Food & Beverage",city:"Coombs",country:"Canada",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002kYFt9QAG/view",angle:"Country market — 8 locations in Canada"},
+  {rank:37,tier:5,name:"Le Parfait Paris",domain:"parfaitparis.com",contact:"Ludivine Mas",title:"Owner & COO",email:"ludi.mas@leparfaitparis.com",phone:"(619) 245-4457",d2c:"3/4",retail:"4/4",priority:"",locations:8,revenue:1958717,pos:"",industry:"Food & Beverage",city:"San Diego",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00001DSsyWYAT/view",angle:"French bakery — 8 locations in San Diego"},
+  {rank:38,tier:5,name:"beachhouse.mx",domain:"beachhouse.mx",contact:"",title:"",email:"",phone:"",d2c:"3/4",retail:"4/4",priority:"",locations:8,revenue:2735533,pos:"",industry:"Food & Beverage",city:"",country:"Mexico",sf:"https://banff.lightning.force.com/lightning/r/Account/001OG00000kHeDCYA0/view",angle:"Beach resort retail — 8 locations in Mexico (LATAM)"},
+  {rank:39,tier:5,name:"DLT Trading",domain:"dlttrading.com",contact:"Jason Thoune",title:"Owner",email:"jason@dlttrading.com",phone:"(877) 622-2397",d2c:"4/4",retail:"3/4",priority:"Medium",locations:3,revenue:1131000,pos:"",industry:"Construction & Industrial",city:"Marinette",country:"United States",sf:"https://banff.lightning.force.com/lightning/r/Account/0018V00002cz0fDQAQ/view",angle:"Specialty tools — strong D2C with retail presence"}
+];
+
+const STORAGE_KEY = 'pos-outbound-status-2026-04-14';
+let statuses = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let currentTier = 'all';
+let currentSort = { key: 'rank', dir: 'asc' };
+let currentStatusFilter = 'all';
+
+function saveStatuses() { localStorage.setItem(STORAGE_KEY, JSON.stringify(statuses)); }
+function getStatus(rank) { return statuses[rank] || 'not_started'; }
+function setStatus(rank, val) { statuses[rank] = val; saveStatuses(); }
+
+function formatRevenue(n) {
+  if (n >= 1000000) return '$' + (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return '$' + (n / 1000).toFixed(0) + 'K';
+  return '$' + n;
+}
+
+function formatPhone(p) {
+  if (!p) return '';
+  return p.replace(/[^+\d]/g, '').replace(/^(\d{10})$/, '+1$1');
+}
+
+function updateStats() {
+  const visible = ACCOUNTS.filter(a => matchesFilters(a));
+  const total = visible.length;
+  const done = visible.filter(a => getStatus(a.rank) === 'done').length;
+  const called = visible.filter(a => getStatus(a.rank) === 'called').length;
+  const emailed = visible.filter(a => getStatus(a.rank) === 'emailed').length;
+  const callback = visible.filter(a => getStatus(a.rank) === 'callback').length;
+  const remaining = total - done - called - emailed - callback;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat total"><div class="num">${total}</div><div class="label">Showing</div></div>
+    <div class="stat remaining"><div class="num">${remaining}</div><div class="label">Not Started</div></div>
+    <div class="stat contacted"><div class="num">${called}</div><div class="label">Called</div></div>
+    <div class="stat" style="--c:var(--accent)"><div class="num" style="color:var(--accent)">${emailed}</div><div class="label">Emailed</div></div>
+    <div class="stat callback"><div class="num">${callback}</div><div class="label">Callback</div></div>
+    <div class="stat" style="--c:var(--text-dim)"><div class="num" style="color:var(--text-dim)">${done}</div><div class="label">Done</div></div>
+  `;
+}
+
+function matchesFilters(a) {
+  const q = document.getElementById('search').value.toLowerCase();
+  if (currentTier !== 'all' && a.tier !== parseInt(currentTier)) return false;
+  if (currentStatusFilter !== 'all' && getStatus(a.rank) !== currentStatusFilter) return false;
+  if (q) {
+    const hay = [a.name, a.contact, a.title, a.email, a.domain, a.industry, a.city, a.country, a.angle, a.pos].join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+  return true;
+}
+
+function sortAccounts(list) {
+  const k = currentSort.key;
+  const d = currentSort.dir === 'asc' ? 1 : -1;
+  return list.slice().sort((a, b) => {
+    let va, vb;
+    if (k === 'status') { va = getStatus(a.rank); vb = getStatus(b.rank); }
+    else if (k === 'name') { va = a.name.toLowerCase(); vb = b.name.toLowerCase(); }
+    else if (k === 'city') { va = (a.city || 'zzz').toLowerCase(); vb = (b.city || 'zzz').toLowerCase(); }
+    else if (k === 'industry') { va = a.industry.toLowerCase(); vb = b.industry.toLowerCase(); }
+    else if (k === 'priority') {
+      const ord = { 'High': 0, 'Medium': 1, 'Low': 2, '': 3 };
+      va = ord[a.priority] ?? 3; vb = ord[b.priority] ?? 3;
+    }
+    else { va = a[k]; vb = b[k]; }
+    if (va < vb) return -1 * d;
+    if (va > vb) return 1 * d;
+    return 0;
+  });
+}
+
+function render() {
+  const filtered = ACCOUNTS.filter(a => matchesFilters(a));
+  const sorted = sortAccounts(filtered);
+  const tbody = document.getElementById('tbody');
+
+  if (sorted.length === 0) {
+    tbody.innerHTML = '';
+    document.getElementById('noResults').style.display = 'block';
+    updateStats();
+    return;
+  }
+  document.getElementById('noResults').style.display = 'none';
+
+  tbody.innerHTML = sorted.map(a => {
+    const st = getStatus(a.rank);
+    const doneClass = st === 'done' ? ' status-done' : '';
+    const fitClass = (v) => v === '4/4' ? 'fit-4' : 'fit-3';
+    const phoneClean = formatPhone(a.phone);
+    const priClass = a.priority === 'High' ? 'priority-high' : a.priority === 'Medium' ? 'priority-medium' : 'priority-low';
+
+    let links = '';
+    links += `<a href="${a.sf}" target="_blank" class="action-btn btn-sf">SF</a>`;
+    links += `<a href="https://${a.domain}" target="_blank" class="action-btn btn-web">Web</a>`;
+
+    const posDisplay = a.pos ? `<span class="current-pos">${a.pos}</span>` : '—';
+    const phoneDisplay = a.phone ? `<span class="phone-num">${a.phone}</span>` : '<span style="color:var(--text-dim)">—</span>';
+    const emailDisplay = a.email ? `<span class="email-addr">${a.email}</span>` : '<span style="color:var(--text-dim)">—</span>';
+
+    return `<tr class="${doneClass}" data-rank="${a.rank}">
+      <td>${a.rank}</td>
+      <td><span class="tier tier-${a.tier}">T${a.tier}</span></td>
+      <td>
+        <select class="status-select" data-rank="${a.rank}" onchange="handleStatusChange(this)">
+          <option value="not_started"${st==='not_started'?' selected':''}>Not Started</option>
+          <option value="called"${st==='called'?' selected':''}>Called</option>
+          <option value="emailed"${st==='emailed'?' selected':''}>Emailed</option>
+          <option value="callback"${st==='callback'?' selected':''}>Callback</option>
+          <option value="done"${st==='done'?' selected':''}>Done</option>
+        </select>
+      </td>
+      <td><strong>${a.name}</strong></td>
+      <td>${a.contact ? `<div><strong>${a.contact}</strong></div><div style="color:var(--text-dim);font-size:11px">${a.title}</div>` : '<span style="color:var(--text-dim)">No contact</span>'}</td>
+      <td>${phoneDisplay}</td>
+      <td>${emailDisplay}</td>
+      <td><div class="action-links">${links}</div></td>
+      <td>${a.locations}</td>
+      <td class="revenue">${formatRevenue(a.revenue)}</td>
+      <td class="fit ${fitClass(a.d2c)}">${a.d2c}</td>
+      <td class="fit ${fitClass(a.retail)}">${a.retail}</td>
+      <td><span class="priority ${priClass}">${a.priority || '—'}</span></td>
+      <td>${posDisplay}</td>
+      <td>${a.industry}</td>
+      <td>${a.city || '—'}${a.country !== 'United States' ? ` <span style="color:var(--text-dim)">${a.country}</span>` : ''}</td>
+      <td class="angle">${a.angle}</td>
+    </tr>`;
+  }).join('');
+
+  updateStats();
+}
+
+function handleStatusChange(el) {
+  const rank = parseInt(el.dataset.rank);
+  setStatus(rank, el.value);
+  render();
+}
+
+// Tier filter buttons
+document.querySelectorAll('.tier-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTier = btn.dataset.tier;
+    render();
+  });
+});
+
+// Search
+document.getElementById('search').addEventListener('input', render);
+
+// Status filter
+document.getElementById('statusFilter').addEventListener('change', (e) => {
+  currentStatusFilter = e.target.value;
+  render();
+});
+
+// Sort
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (currentSort.key === key) {
+      currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      currentSort = { key, dir: 'asc' };
+    }
+    document.querySelectorAll('th .sort-arrow').forEach(s => s.textContent = '');
+    const arrow = th.querySelector('.sort-arrow');
+    if (arrow) arrow.textContent = currentSort.dir === 'asc' ? '▲' : '▼';
+    render();
+  });
+});
+
+// Reset all statuses
+document.getElementById('resetAll').addEventListener('click', () => {
+  if (confirm('Reset all account statuses to Not Started?')) {
+    statuses = {};
+    saveStatuses();
+    render();
+  }
+});
+
+// Keyboard shortcut: / to focus search
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+    e.preventDefault();
+    document.getElementById('search').focus();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('search').blur();
+    document.getElementById('search').value = '';
+    render();
+  }
+});
+
+// Initial render
+render();
+</script>
+</body>
+</html>
